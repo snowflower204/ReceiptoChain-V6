@@ -14,5 +14,5 @@ export default async function BudgetPage({ params }: { params: Promise<{ activit
   const items = budgetItems.map(({ id, name, category, plannedAmount, quantity, notes }) => ({ id, name, category, plannedAmount: Number(plannedAmount), quantity, notes }));
   const canEdit = access.isAdmin || ["FINANCE_REVIEWER", "ORGANIZER", "STAFF"].includes(access.eventRole ?? "");
 
-  return <section className="rounded-3xl bg-white p-6 shadow-sm"><h2 className="text-2xl font-bold">Event budget</h2><p className="mt-1 text-sm text-slate-600">Plan expenses by category. Actual payments are recorded in Money activities.</p><div className="mt-6"><BudgetManager activityId={activityId} currency={access.event.currency} items={items} canEdit={canEdit} canDelete={access.isAdmin} /></div></section>;
+  return <section className="rounded-3xl bg-white p-4 shadow-sm sm:p-6"><h2 className="text-2xl font-bold">Event budget</h2><p className="mt-1 text-sm text-slate-600">Plan expenses by category. Actual payments are recorded in Money activities.</p><div className="mt-6"><BudgetManager activityId={activityId} currency={access.event.currency} items={items} canEdit={canEdit} canDelete={access.isAdmin} /></div></section>;
 }

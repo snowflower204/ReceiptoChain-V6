@@ -59,7 +59,8 @@ export default function BudgetManager({ activityId, currency, items, canEdit, ca
     {items.length === 0 && <p className="text-sm text-slate-500">Add an item to create your first category card.</p>}
     {[...groups].map(([category, rows]) => <details key={category} className="rounded-2xl border border-emerald-100 bg-white">
       <summary className="cursor-pointer rounded-2xl bg-emerald-50 p-5 font-bold text-emerald-950">{category} · {format(rows.reduce((sum, row) => sum + row.plannedAmount, 0))} planned</summary>
-      <div className="overflow-x-auto p-4"><table className="w-full text-left text-sm">
+      <p className="px-3 pt-3 text-xs text-slate-500 md:hidden">Swipe to see all budget columns.</p>
+      <div role="region" aria-label={category + " budget table"} tabIndex={0} className="overflow-x-auto p-3 sm:p-4"><table className="w-full min-w-[36rem] text-left text-sm">
         <thead><tr>{["Item", "Amount per unit", "Quantity", "Subtotal", "Note", "Actions"].map((label) => <th key={label} scope="col" className="p-2">{label}</th>)}</tr></thead>
         <tbody>{rows.map((item) => editingId === item.id ? <tr key={item.id}><td colSpan={6}><form action={(data) => update(item.id, data)} className="grid gap-3 p-3 sm:grid-cols-3">
           {fields()}<div className="flex gap-3"><button className="font-bold text-emerald-800">Save</button><button type="button" onClick={() => setEditingId(null)}>Cancel</button></div>

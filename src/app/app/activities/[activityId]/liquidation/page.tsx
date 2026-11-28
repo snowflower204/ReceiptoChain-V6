@@ -33,12 +33,13 @@ export default async function LiquidationPage({ params, searchParams }: {
   const date = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium", timeZone: access.event.business.timezone });
   const formatAmount = (record: typeof records[number]) => Number(record.paymentConfirmation?.amount ?? 0);
   const planned = budget._sum.plannedAmount;
-  function reportTable(rows: typeof records) {
-    const categories = [...new Set(rows.map((row) => row.budgetItem?.category || "Uncategorized"))];
-    return categories.map((category) => <div key={category} className="mt-4 overflow-x-auto">
-      <h4 className="font-bold text-emerald-900">{category}</h4>
-      <table className="w-full text-left text-sm"><thead><tr>{["Date", "Item / Type", "Reference No.", "Amount", "Proof", "Note"].map((label) => <th className="p-2" key={label} scope="col">{label}</th>)}</tr></thead>
-        <tbody>{rows.filter((row) => (row.budgetItem?.category || "Uncategorized") === category).map((row) => <tr key={row.id} className="border-t">
+  function reportTable(rows: typeof records, byCategory = true) {
+    const categoryFor = (row: typeof records[number]) => byCategory ? row.budgetItem?.category || "Uncategorized" : "";
+    const categories = [...new Set(rows.map(categoryFor))];
+    return categories.map((category) => <div key={category} role="region" aria-label={category ? category + " report table" : "Funds received table"} tabIndex={0} className="mt-4 overflow-x-auto">
+      {category && <h5 className="font-bold text-emerald-900">{category}</h5>}
+      <table className="w-full min-w-[36rem] text-left text-sm"><thead><tr>{["Date", "Item / Type", "Reference No.", "Amount", "Proof", "Note"].map((label) => <th className="p-2" key={label} scope="col">{label}</th>)}</tr></thead>
+        <tbody>{rows.filter((row) => categoryFor(row) === category).map((row) => <tr key={row.id} className="border-t">
           <td className="p-2">{date.format(row.occurredAt)}</td><th scope="row" className="p-2">{row.title} · {row.type.toLowerCase()}</th>
           <td className="p-2">{row.documents.map((doc) => doc.receiptReference).filter(Boolean).join(", ") || "—"}</td><td className="p-2">{money.format(formatAmount(row))}</td>
           <td className="p-2">{row.documents.map((doc) => <a key={doc.id} className="block font-bold text-emerald-800 underline" href={`/api/app/evidence/${doc.id}/file`}>{doc.fileName}</a>)}</td><td className="p-2">{row.description || "—"}</td>
@@ -54,10 +55,11 @@ export default async function LiquidationPage({ params, searchParams }: {
       <button className="rounded-full bg-emerald-900 px-5 py-2 font-bold text-white">{report ? "Update draft" : "Create draft"}</button>
     </form>;
   }
-  return <section className="space-y-5 rounded-3xl bg-white p-6 shadow-sm">
+  return <section className="space-y-5 rounded-3xl bg-white p-4 shadow-sm sm:p-6">
     <div><p className="text-xs font-bold uppercase tracking-wide text-emerald-800">ReceiptoChain</p><h2 className="text-2xl font-bold">Liquidation report</h2><p className="text-sm text-slate-600">{access.event.business.name} · {access.event.name}</p></div>
     {!!feedback && <p role="status">{feedback === "done" ? "Draft saved." : "Draft could not be saved. Select eligible matched records and try again."}</p>}
     <p className="text-sm text-slate-600">{unmatched} unmatched record(s) need attention and are excluded. Planned expenses for the activity: {planned ? money.format(Number(planned)) : "Not entered"}.</p>
+    {reports.length > 0 && <p className="text-xs text-slate-500 md:hidden">Swipe report tables to see all columns.</p>}
     {reports.map((report) => {
       const rows = records.filter((record) => record.liquidationItems.some((item) => item.reportId === report.id));
       const income = rows.filter((record) => record.type === "INCOME").reduce((sum, row) => sum + formatAmount(row), 0);
@@ -66,7 +68,8 @@ export default async function LiquidationPage({ params, searchParams }: {
         <h3 className="font-bold">{report.status === "DRAFT" ? "Draft report" : report.status.toLowerCase() + " report"}</h3>
         <p className="text-sm text-slate-600">{date.format(report.periodStart)} – {date.format(report.periodEnd)} · Prepared by {report.createdBy.email}</p>
         {report.notes && <p className="mt-2 whitespace-pre-wrap text-sm">{report.notes}</p>}
-        {reportTable(rows)}
+        {rows.some((record) => record.type === "INCOME") && <section className="mt-4"><h4 className="text-base font-bold">Funds received</h4>{reportTable(rows.filter((record) => record.type === "INCOME"), false)}</section>}
+        {rows.some((record) => record.type !== "INCOME") && <section className="mt-4"><h4 className="text-base font-bold">Money out</h4>{reportTable(rows.filter((record) => record.type !== "INCOME"))}</section>}
         {rows.length !== report._count.items && <p className="mt-3 text-sm text-amber-900">Some included records are no longer eligible and are excluded from these totals.</p>}
         <dl className="mt-4 grid gap-3 rounded-xl bg-slate-50 p-4 sm:grid-cols-3">
           {[["Included funds received", income], ["Included money out", spent], ["Net of included records", income - spent]].map(([label, value]) => <div key={label}><dt className="text-sm">{label}</dt><dd className="font-bold">{money.format(Number(value))}</dd></div>)}

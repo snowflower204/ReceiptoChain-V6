@@ -28,6 +28,7 @@ export function EvidenceUploadForm({ activityId, receipt = false }: { activityId
 
   return (
     <form ref={formRef} onSubmit={submit} className="mt-4 grid gap-3 rounded-xl bg-slate-50 p-4 md:grid-cols-[180px_1fr_auto] md:items-end">
+      <p className="text-xs text-slate-600 md:col-span-3">Attach a supplier receipt, screenshot, or other proof. Uploading doesn’t confirm payment.</p>
       <label className="block">
         <span className="mb-1 block text-xs font-bold text-slate-600">Document type</span>
         <select name="kind" defaultValue={receipt ? "EXPENSE_RECEIPT" : "PAYMENT_EVIDENCE"} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">

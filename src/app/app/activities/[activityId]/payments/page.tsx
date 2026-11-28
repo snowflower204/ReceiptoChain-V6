@@ -56,7 +56,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ activ
                 <div className="flex flex-wrap gap-2 text-xs font-bold">
                   <span className={`rounded-full px-3 py-1 ${evidence?.status === "ACCEPTED" ? "bg-emerald-100 text-emerald-800" : "bg-yellow-100 text-yellow-900"}`}>Proof: {evidence?.status ?? "NOT SUBMITTED"}</span>
                   <span className={`rounded-full px-3 py-1 ${confirmation ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>Payment: {confirmation ? "CONFIRMED" : "NOT CONFIRMED"}</span>
-                  <span className={`rounded-full px-3 py-1 ${record.receipt ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>Receipt: {record.receipt ? "ISSUED" : "NOT ISSUED"}</span>
+                  <span className={`rounded-full px-3 py-1 ${record.receipt ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-600"}`}>Receipt: {record.receipt ? "ISSUED" : record.type === "INCOME" ? "NOT ISSUED" : "UPLOAD SUPPLIER PROOF"}</span>
                 </div>
               </div>
               {confirmation && <p className="mt-3 text-xs text-slate-500">Confirmed independently by {confirmation.confirmedBy.email} · {confirmation.method} · reference {confirmation.reference}</p>}
@@ -78,6 +78,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ activ
                   ))}
                 </div>
               )}
+              <p className="mt-3 text-xs text-slate-600">{record.type === "INCOME" ? confirmation ? "An issued receipt acknowledges money received. An uploaded file is only proof." : "Confirm the incoming payment before issuing a receipt to the payer." : "For money paid out, upload the supplier’s receipt or payment proof. Don’t issue a receipt."}</p>
               {canUpload && <EvidenceUploadForm activityId={record.id} />}
               {!confirmation && mayConfirmThisRecord && hasAcceptedEvidence && <PaymentConfirmationForm activityId={record.id} />}
               {!confirmation && canReview && !hasAcceptedEvidence && <p className="mt-4 rounded-xl bg-slate-50 p-3 text-xs font-semibold text-slate-500">Payment confirmation unlocks after a different reviewer accepts at least one evidence file.</p>}

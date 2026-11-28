@@ -58,17 +58,17 @@ export default async function ReconciliationPage({ params, searchParams }: { par
           </div>
         ))}
         <h3 className="mt-6 text-lg font-bold">Not ready to match ({awaiting.length})</h3>
-        <p className="mt-1 text-sm text-slate-600">Accepting evidence isn't payment confirmation. Check these records in <Link href={`/app/activities/${activityId}/payments`} className="font-bold text-emerald-800 underline">Payments &amp; receipts</Link>.</p>
+        <p className="mt-1 text-sm text-slate-600">Accepting evidence isn't payment confirmation. Check these records in <Link href={`/app/activities/${activityId}/payments`} className="font-bold text-emerald-800 underline">Payment review</Link>.</p>
         {awaiting.map((record) => <p key={record.id} className="mt-2 text-sm">{record.title} · {record.status.toLowerCase().replaceAll("_", " ")}</p>)}
       </section>
 
       {access.isAdmin && (
         <section className="rounded-3xl bg-white p-6 shadow-sm">
           <h3 className="text-lg font-bold">Admin review</h3>
-          <p className="mt-1 text-sm text-slate-500">Finance reviewers may request removal, but only an administrator can approve it.</p>
+          <p className="mt-1 text-sm text-slate-500">Finance reviewers can request removal. A different administrator must approve removal or keep the record.</p>
           <div className="mt-4 space-y-3">
             {removals.length === 0 && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">No removal requests.</p>}
-            {removals.map((request) => <div key={request.id} className="rounded-xl border border-slate-200 p-4 text-sm"><div className="flex justify-between gap-3"><p className="font-bold">{request.activity.title}</p><span className="font-bold text-slate-600">{request.status}</span></div><p className="mt-1 text-slate-600">{request.reason}</p><p className="mt-2 text-xs text-slate-400">Requested by {request.requestedBy.email}</p>{request.status === "PENDING" && <ReviewRemovalButtons requestId={request.id} />}</div>)}
+            {removals.map((request) => <div key={request.id} className="rounded-xl border border-slate-200 p-4 text-sm"><div className="flex justify-between gap-3"><p className="font-bold">{request.activity.title}</p><span className="font-bold text-slate-600">{request.status}</span></div><p className="mt-1 text-slate-600">{request.reason}</p><p className="mt-2 text-xs text-slate-400">Requested by {request.requestedBy.email}</p>{request.status === "PENDING" && (request.requestedById === session.userId ? <p className="mt-3 font-semibold text-slate-700">Waiting for another administrator to review. You can’t decide your own request.</p> : <ReviewRemovalButtons requestId={request.id} />)}</div>)}
           </div>
           <h3 className="mt-7 text-lg font-bold">Recently removed · 30 days</h3>
           <p className="mt-1 text-sm text-slate-500">{recentlyRemoved.length} record(s) can currently be restored. Their audit history is retained permanently.</p>
