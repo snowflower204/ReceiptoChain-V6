@@ -18,7 +18,7 @@ export default async function ActivityOverview({ params }: { params: Promise<{ a
   const [records, evidencePending, removalPending, reports, receiptsCollected] = await Promise.all([
     prisma.financialActivity.findMany({
       where: { eventId: activityId, status: { not: "VOIDED" } },
-      select: { type: true, status: true, paymentConfirmation: { select: { amount: true } } },
+      select: { type: true, status: true, occurredAt: true, budgetItem: { select: { category: true } }, paymentConfirmation: { select: { amount: true } } },
     }),
     prisma.evidenceDocument.count({
       where: { activity: { eventId: activityId }, status: "PENDING" },
@@ -34,6 +34,28 @@ export default async function ActivityOverview({ params }: { params: Promise<{ a
   const income = cleared.filter((item) => item.type === "INCOME").reduce((sum, item) => sum + Number(item.paymentConfirmation?.amount ?? 0), 0);
   const expenses = cleared.filter((item) => ["EXPENSE", "REFUND", "REIMBURSEMENT"].includes(item.type)).reduce((sum, item) => sum + Number(item.paymentConfirmation?.amount ?? 0), 0);
   const reconciled = records.filter((item) => item.status === "RECONCILED").length;
+  const days = new Map<string, { income: number; out: number }>();
+  const categories = new Map<string, number>();
+  const dayFormatter = new Intl.DateTimeFormat("sv-SE", { timeZone: access.event.business.timezone, year: "numeric", month: "2-digit", day: "2-digit" });
+  for (const record of cleared) {
+    if (!record.paymentConfirmation || !["INCOME", "EXPENSE", "REFUND", "REIMBURSEMENT"].includes(record.type)) continue;
+    const day = dayFormatter.format(record.occurredAt);
+    const totals = days.get(day) ?? { income: 0, out: 0 };
+    const cents = Math.round(Number(record.paymentConfirmation.amount) * 100);
+    if (record.type === "INCOME") totals.income += cents;
+    else {
+      totals.out += cents;
+      const name = record.budgetItem?.category || "Uncategorized";
+      categories.set(name, (categories.get(name) ?? 0) + cents);
+    }
+    days.set(day, totals);
+  }
+  const timeline = [...days].sort(([a], [b]) => a.localeCompare(b));
+  const spending = [...categories].sort((a, b) => b[1] - a[1]);
+  const peak = timeline.reduce((value, [, totals]) => Math.max(value, totals.income, totals.out), 1);
+  const start = Date.parse(timeline[0]?.[0] ?? "");
+  const span = Date.parse(timeline[timeline.length - 1]?.[0] ?? "") - start;
+  const coords = (key: "income" | "out") => timeline.map(([day, totals]) => ({ x: span ? 54 + 486 * (Date.parse(day) - start) / span : 297, y: 160 - 132 * totals[key] / peak }));
 
   const cards = [
     { label: "Receipts collected", value: String(receiptsCollected), helper: "Uploaded receipts and sales invoices, including those awaiting review" },
@@ -53,6 +75,36 @@ export default async function ActivityOverview({ params }: { params: Promise<{ a
             <p className="mt-2 text-xs text-slate-500">{card.helper}</p>
           </article>
         ))}
+      </section>
+
+      <section aria-label="Confirmed finance charts" className="grid gap-5 lg:grid-cols-2">
+        <article className="min-w-0 rounded-3xl bg-white p-4 shadow-sm sm:p-6">
+          <h2 className="text-xl font-bold">Money in and out over time</h2>
+          <p className="mt-1 text-sm text-slate-600">Confirmed amounts grouped by the date of each money record.</p>
+          {timeline.length === 0 ? <p className="mt-4 text-sm text-slate-500">No confirmed money records yet.</p> : <>
+            <p className="mt-4 text-sm"><span className="font-bold text-emerald-800">Money in (solid)</span> · <span className="font-bold text-amber-800">Money out (dashed)</span></p>
+            <svg viewBox="0 0 570 195" role="img" aria-label="Line chart of confirmed daily money in and out" className="mt-2 w-full">
+              {[28, 94, 160].map((y, i) => <g key={y}><path d={`M54 ${y}H540`} stroke="#cbd5e1" /><text x="49" y={y + 4} textAnchor="end" fontSize="10">{new Intl.NumberFormat("en-PH", { notation: "compact", maximumFractionDigits: 1 }).format(peak / 100 * (1 - i / 2))}</text></g>)}
+              {(["income", "out"] as const).map((key) => {
+                const points = coords(key);
+                const color = key === "income" ? "#047857" : "#92400e";
+                return <g key={key}><polyline points={points.map(({ x, y }) => `${x},${y}`).join(" ")} fill="none" stroke={color} strokeWidth="3" strokeDasharray={key === "out" ? "7 5" : undefined}/>{points.map(({ x, y }, i) => <circle key={i} cx={x} cy={y} r="3.5" fill={color}><title>{timeline[i][0]}: {money(timeline[i][1][key] / 100, access.event.currency)}</title></circle>)}</g>;
+              })}
+              <text x="54" y="184" fontSize="13">{timeline[0][0]}</text>
+              {timeline.length > 1 && <text x="540" y="184" textAnchor="end" fontSize="13">{timeline[timeline.length - 1][0]}</text>}
+            </svg>
+            <details className="mt-2 text-sm"><summary className="cursor-pointer font-semibold">View daily totals ({access.event.currency})</summary>
+              <table className="mt-2 w-full text-left"><thead><tr><th>Date</th><th>Money in</th><th>Money out</th></tr></thead><tbody>{timeline.map(([day, totals]) => <tr key={day}><th scope="row" className="py-1 font-normal">{day}</th><td>{money(totals.income / 100, access.event.currency)}</td><td>{money(totals.out / 100, access.event.currency)}</td></tr>)}</tbody></table>
+            </details>
+          </>}
+        </article>
+        <article className="min-w-0 rounded-3xl bg-white p-4 shadow-sm sm:p-6">
+          <h2 className="text-xl font-bold">Money out by category</h2>
+          <p className="mt-1 text-sm text-slate-600">Confirmed expenses, refunds, and reimbursements, largest category first.</p>
+          {spending.length === 0 ? <p className="mt-4 text-sm text-slate-500">No confirmed outflows yet.</p> : <ul className="mt-4 space-y-3">
+            {spending.map(([category, cents]) => <li key={category}><div className="flex justify-between gap-2 text-sm"><span className="break-words font-semibold">{category}</span><span>{money(cents / 100, access.event.currency)}</span></div><div aria-hidden="true" className="mt-1 h-2.5 rounded-full bg-emerald-50"><div className="h-full rounded-full bg-emerald-700" style={{ width: `${cents / Math.max(1, spending[0][1]) * 100}%` }} /></div></li>)}
+          </ul>}
+        </article>
       </section>
 
       <section className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
