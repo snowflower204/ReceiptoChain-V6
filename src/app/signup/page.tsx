@@ -29,7 +29,7 @@ export default function SignupPage() {
   const router = useRouter();
 
   const [accountType, setAccountType] =
-    useState<SignupType>("CUSTOMER");
+    useState<SignupType>("BUSINESS_OWNER");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -151,14 +151,7 @@ export default function SignupPage() {
             </legend>
 
             <div className="grid gap-3 sm:grid-cols-3">
-              <AccountTypeButton
-                selected={accountType === "CUSTOMER"}
-                title="Customer"
-                description="Receive and view receipts"
-                onClick={() =>
-                  setAccountType("CUSTOMER")
-                }
-              />
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-slate-600"><p className="font-semibold">Customer</p><p className="mt-1 text-sm">Work in progress — signup is not open yet.</p></div>
 
               <AccountTypeButton
                 selected={

@@ -18,8 +18,8 @@ export default function Navbar() {
   return (
     <nav
       className={`
-        fixed top-0 left-0 w-full flex justify-between items-center px-8 py-4 z-50 transition-all duration-500
-        ${scrolled ? 'bg-green-700/70 backdrop-blur-lg shadow-md border-b border-white/30' : 'bg-black/20 backdrop-blur-md border-b border-white/20'}
+        fixed top-0 left-0 w-full flex flex-wrap justify-between items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-8 sm:py-4 z-50 transition-all duration-500
+        ${scrolled ? 'bg-green-700/70 backdrop-blur-lg shadow-md border-b border-white/30' : 'bg-green-800 border-b border-white/20'}
         animate-fadeIn
       `}
     >
@@ -33,9 +33,9 @@ export default function Navbar() {
       </Link>
 
       {/* Navbar Links */}
-      <ul className="flex space-x-8 text-white font-semibold">
+      <ul className="flex flex-wrap gap-x-4 sm:gap-x-8 text-white font-semibold">
         <li>
-          <Link href="/dashboard" className="hover:text-green-400 transition-colors duration-300">
+          <Link href="/" className="hover:text-green-400 transition-colors duration-300">
             Home
           </Link>
         </li>

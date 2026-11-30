@@ -68,6 +68,10 @@ export async function POST(request: NextRequest) {
       body.accountType
     ).toUpperCase() as SignupType;
 
+    if (accountType === "CUSTOMER") {
+      return NextResponse.json({ message: "Customer signup is still in progress." }, { status: 403 });
+    }
+
     const email = readString(body.email).toLowerCase();
 
     const password =
@@ -76,7 +80,6 @@ export async function POST(request: NextRequest) {
         : "";
 
     const allowedAccountTypes: SignupType[] = [
-      "CUSTOMER",
       "BUSINESS_OWNER",
       "BUSINESS_MEMBER",
     ];
@@ -144,10 +147,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           success: true,
-          message:
-            accountType === "BUSINESS_MEMBER"
-              ? "Staff account created. Sign in to join an activity with your code."
-              : "Customer account created successfully",
+          message: "Staff account created. Sign in to join an activity with your code.",
           account: user,
         },
         { status: 201 }
