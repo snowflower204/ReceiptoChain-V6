@@ -7,7 +7,8 @@ const items = [
   { suffix: "", label: "Overview" },
   { suffix: "/budget", label: "Budget" },
   { suffix: "/money", label: "Money activities" },
-  { suffix: "/payments", label: "Payments & receipts" },
+  { suffix: "/receipts", label: "Receipts" },
+  { suffix: "/payments", label: "Payment review" },
   { suffix: "/reconciliation", label: "Reconciliation" },
   { suffix: "/liquidation", label: "Liquidation report" },
 ];
@@ -19,7 +20,7 @@ export default function ActivityNav({ activityId, canManageTeam }: { activityId:
   const visibleItems = canManageTeam ? [...items, { suffix: "/team", label: "Team" }] : items;
 
   return (
-    <nav aria-label="Activity sections" className="mt-6 flex gap-2 overflow-x-auto pb-2">
+    <nav aria-label="Activity sections" className="mt-6 grid grid-cols-2 gap-2 pb-2 sm:flex sm:flex-wrap">
       {visibleItems.map((item) => {
         const href = `${base}${item.suffix}`;
         const active = pathname === href;
@@ -27,7 +28,8 @@ export default function ActivityNav({ activityId, canManageTeam }: { activityId:
           <Link
             key={href}
             href={href}
-            className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition ${
+            aria-current={active ? "page" : undefined}
+            className={`flex min-h-11 items-center justify-center rounded-full px-2 py-2 text-center text-sm sm:px-4 font-bold transition ${
               active
                 ? "bg-emerald-900 text-white"
                 : "bg-white text-slate-600 hover:bg-emerald-50 hover:text-emerald-900"
